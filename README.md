@@ -1,142 +1,32 @@
-# Sistema de Control de Inventario
+# Inventory System
 
-Aplicación web desarrollada con Ruby on Rails 8 para la gestión de artículos, personas y sus transferencias de posesión. El proyecto está completamente contenedorizado con Docker para garantizar una configuración de desarrollo rápida y consistente.
+A Rails 8 application for tracking equipment, its current assignee and its transfer history. It answers two different questions: who holds an item now, and how did it get there?
 
-## Características Principales
+## How a transfer works
 
-- **Gestión de Artículos:** Alta, baja y modificación de artículos, incluyendo su modelo, marca y fecha de ingreso.
-- **Gestión de Personas:** Administración de las personas que pueden poseer artículos.
-- **Sistema de Transferencias:** Registro de la transferencia de un artículo de una persona a otra, manteniendo un historial completo.
-- **ABM de Marcas y Modelos:** Módulos dedicados para gestionar las marcas y modelos disponibles.
-- **Autenticación de Usuarios:** Sistema de registro e inicio de sesión para proteger el acceso a la aplicación.
-- **Interfaz Moderna y Responsiva:** UI desarrollada con Tailwind CSS y componentes de Flowbite, incluyendo un modo oscuro.
+An item (`Articulo`) belongs to the inventory catalog. The transfer form selects a recipient (`Persona`). [TransferenciasController](app/controllers/transferencias_controller.rb) updates the item and saves a transfer record inside the same database transaction. If validation fails, the form returns an error and the transaction rolls back.
 
-## Tecnologías Utilizadas
+- Manage items, brands, models and people.
+- Sign in to manage inventory and record transfers.
+- Inspect the [transfer model test](test/models/transferencia_test.rb) for a concrete example of the assignment history.
 
-- **Backend:** Ruby on Rails 8
-- **Base de Datos:** SQLite 3
-- **Frontend:**
-  - Hotwire (Turbo & Stimulus)
-  - Tailwind CSS
-  - Flowbite
-  - Alpine.js (para interacciones de UI)
-- **Entorno de Desarrollo:** Docker y Docker Compose
+## Run locally
 
----
+Install Docker with the Compose plugin. The [Compose service](docker-compose.yml) mounts this checkout at /rails and publishes port 3000. Start in a fresh development checkout with no production data.
 
-## Puesta en Marcha (Instalación y Ejecución)
+```sh
+docker compose build
+docker compose run --rm web bin/rails db:prepare
+docker compose up
+```
 
-Este proyecto está diseñado para ejecutarse dentro de un contenedor de Docker. No es necesario instalar Ruby o Rails en la máquina anfitriona.
+Open http://localhost:3000. The default development database is SQLite. The image runs bin/dev, which starts the Rails server and Tailwind CSS watcher. The project pins Ruby 3.4.5. For a local account use the registration flow. Keep local credentials private.
 
-### Prerrequisitos
+## Verification
 
-- [Docker](https://www.docker.com/)
-- [Docker Compose](https://docs.docker.com/compose/)
-  (Ambos vienen incluidos con la instalación de Docker Desktop)
+```sh
+docker compose run --rm web bin/rails test
+docker compose run --rm web bin/rubocop
+```
 
-### Pasos de Instalación
-
-1.  **Clonar el repositorio:**
-    ```bash
-    git clone https://github.com/tu-usuario/inventory_system.git
-    cd inventory_system
-    ```
-
-2.  **Construir la imagen de Docker:**
-    ```bash
-    docker compose build
-    ```
-
-3.  **Crear y preparar la base de datos:**
-    ```bash
-    docker compose run --rm web rails db:create
-    docker compose run --rm web rails db:migrate
-    docker compose run --rm web rails db:seed
-    ```
-
-4.  **Iniciar la aplicación:**
-    ```bash
-    docker compose up
-    ```
-
-La aplicación estará disponible en tu navegador en la siguiente dirección: **[http://localhost:3000](http://localhost:3000)**
-
-### Credenciales de Acceso
-
-Una vez que la aplicación esté en marcha, puedes iniciar sesión con el siguiente usuario de prueba creado por el script de `seeds`:
-
--   **Usuario:** `test@example.com`
--   **Contraseña:** `password`
-
----
-
-## Calidad y Rendimiento
-
-El proyecto se ha auditado utilizando Google Lighthouse para garantizar altos estándares de calidad en las áreas clave de la web. Los resultados demuestran un rendimiento excelente y el cumplimiento de las mejores prácticas modernas.
-
-![Resultados de Lighthouse para Inventory System](.github/assets/lighthouse.png)
-
-| Métrica          | Puntuación |
-| ---------------- | :--------: |
-| ✅ **Performance** |     90     |
-| 🟠 **Accessibility** |     87     |
-| ✅ **Best Practices**|     96     |
-| ✅ **SEO**         |    100     |
-
----
-
-## Flujo de Trabajo de Desarrollo
-
--   **Ejecutar la suite de pruebas:**
-    Para verificar que toda la aplicación funciona correctamente después de realizar cambios, ejecuta la suite de pruebas completa. Todos los tests deben pasar.
-    ```bash
-    docker compose run --rm web rails test
-    ```
-
--   **Ejecutar otros comandos de Rails:**
-    Para la mayoría de las tareas de desarrollo (consola, generadores, migraciones, etc.), utiliza el prefijo `docker compose run --rm web`:
-    ```bash
-    # Abrir la consola de Rails
-    docker compose run --rm web rails c
-
-    # Crear una nueva migración
-    docker compose run --rm web rails g migration AddDetailsToArticulos
-    ```
-
--   **Para detener la aplicación**, presiona `Ctrl + C` en la terminal donde ejecutaste `docker compose up`.
-
-## Diseño y Planificación
-
-### Modelo de Datos (Entidad-Relación)
-
-El sistema se estructura en torno a 5 modelos principales:
-
--   `Marca`: Contiene el nombre de un fabricante (ej. Apple, Samsung).
-    -   `has_many :modelos`
--   `Modelo`: Representa un producto específico de una marca (ej. MacBook Pro 16).
-    -   `belongs_to :marca`
-    -   `has_many :articulos`
--   `Persona`: Representa a un individuo que puede poseer artículos.
-    -   `has_many :articulos` (los que posee actualmente)
-    -   `has_many :transferencias`
--   `Articulo`: Una instancia física única de un modelo.
-    -   `belongs_to :modelo`
-    -   `belongs_to :persona` (el portador actual)
-    -   `has_many :transferencias`
--   `Transferencia`: Registra el evento de un artículo siendo asignado a una persona en un momento específico.
-    -   `belongs_to :articulo`
-    -   `belongs_to :persona`
-
-### Planificación del Proyecto (Checklist)
-
-- [x] Configuración inicial del proyecto con Rails 8 y Docker.
-- [x] Creación de modelos y migraciones de base de datos.
-- [x] Scaffolding básico para Artículos y Personas.
-- [x] Implementación de datos de prueba (seeds).
-- [x] Lógica de negocio principal: Módulo de Transferencias.
-- [x] Refinamiento de vistas para mostrar historiales.
-- [x] Implementación de ABM de Marcas y Modelos.
-- [x] Integración de Tailwind CSS, Flowbite y Alpine.js.
-- [x] Implementación de modo oscuro y UI responsiva.
-- [x] Implementación de sistema de autenticación de usuarios.
-- [x] Pruebas unitarias (Minitest).
+The [CI workflow](.github/workflows/ci.yml) also runs Brakeman, an import map audit and system tests. With Chrome available in a configured Rails environment, run `bin/rails test:system`. Review [controller tests](test/controllers) and [system tests](test/system) alongside the business rules.
